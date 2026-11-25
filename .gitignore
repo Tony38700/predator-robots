@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+*.tmp
+
+.claude/
+settings.local.json
+
+draft.txt
+
+article-data/*.pdf
+article-data/*-text.txt
+article-data/imgs/
+
+results/figures/
+results/exp1_comparison.md
