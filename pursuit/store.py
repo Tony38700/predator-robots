@@ -1,8 +1,14 @@
 import csv
+import gzip
 import os
 
 RUNS_PATH = os.path.join("results", "runs.csv")
-FIELDS = ("experiment", "variant", "n_predators", "prey", "seed", "captured", "steps", "seconds")
+TRACE_DIR = os.path.join("results", "traces")
+FIELDS = ("experiment", "variant", "n_predators", "prey", "seed", "captured", "steps", "seconds",
+          "noise_deadlock", "noise_swarm", "evals", "evals_eq7")
+EVENT_FIELDS = ("n_predators", "prey", "seed", "step", "order", "robot", "kind", "x_from", "y_from", "x_to", "y_to")
+STEP_FIELDS = ("n_predators", "prey", "seed", "step", "evals", "evals_eq7", "noise_deadlock", "swarm_noise",
+               "team_eq6_zero")
 
 
 def read_all(path=RUNS_PATH):
@@ -35,3 +41,18 @@ def load(experiment, variant, path=RUNS_PATH):
             key = (int(row["n_predators"]), row["prey"])
             data.setdefault(key, []).append((int(row["seed"]), int(row["captured"]), int(row["steps"])))
     return data
+
+
+def trace_paths(experiment, variant, directory=TRACE_DIR):
+    base = os.path.join(directory, f"{experiment}__{variant}")
+    return base + "__events.csv.gz", base + "__steps.csv.gz"
+
+
+def save_trace(experiment, variant, events, steps, directory=TRACE_DIR):
+    os.makedirs(directory, exist_ok=True)
+    ev_path, st_path = trace_paths(experiment, variant, directory)
+    for path, fields, rows in ((ev_path, EVENT_FIELDS, events), (st_path, STEP_FIELDS, steps)):
+        with gzip.open(path, "wt", newline="") as fh:
+            writer = csv.writer(fh)
+            writer.writerow(fields)
+            writer.writerows(rows)

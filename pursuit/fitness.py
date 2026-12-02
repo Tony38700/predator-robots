@@ -104,6 +104,8 @@ class FitnessEvaluator:
         px, py = prey
         self._dist_sum = sum(_distance(x - px, y - py, norm) for x, y in self.others)
         self._cache = {}
+        self.evals = 0
+        self.evals_eq7 = 0
 
     def __call__(self, pos):
         v = self._cache.get(pos)
@@ -112,8 +114,22 @@ class FitnessEvaluator:
             self._cache[pos] = v
         return v
 
+    def _uniformity(self, prey, team):
+        mode, ddof = self.mode, self.ddof
+        if mode == "eq7":
+            self.evals_eq7 += 1
+            return f_uniformity_eq7(prey, team, ddof)
+        u6 = f_uniformity_eq6(prey, team, ddof)
+        if mode == "eq6":
+            return u6
+        if u6 < 1e-12:
+            self.evals_eq7 += 1
+            return f_uniformity_eq7(prey, team, ddof)
+        return u6
+
     def _evaluate(self, pos):
         prey = self.prey
+        self.evals += 1
         if pos == prey:
             return math.inf
         px, py = prey
@@ -126,5 +142,5 @@ class FitnessEvaluator:
         team = self.others + [pos]
         closure = inconv(prey, convex_hull(team), self.degenerate_edge)
         expanse = (self._dist_sum + _distance(pos[0] - px, pos[1] - py, self.norm)) / self.n_team
-        uniformity = f_uniformity(prey, team, self.mode, self.ddof)
+        uniformity = self._uniformity(prey, team)
         return repel * (closure + expanse + uniformity)

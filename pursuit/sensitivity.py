@@ -61,21 +61,18 @@ def main():
     ap.add_argument("--predators", type=int, nargs="+", default=[4, 8])
     ap.add_argument("--prey", nargs="+", default=list(PREY_KINDS), choices=PREY_KINDS)
     ap.add_argument("--runs", type=int, default=100)
+    ap.add_argument("--trace", action="store_true")
+    ap.add_argument("--experiment", default="sensitivity")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     args = ap.parse_args()
 
-    out_dir = os.path.join("results", args.tag)
     results = {}
     for name in args.variants:
-        path = os.path.join(out_dir, f"{name}.csv")
         print(f"variant {name}", flush=True)
         run_grid(args.predators, args.prey, range(1, args.runs + 1), build_config(name),
-                 args.workers, path, progress=False)
-        results[name] = summarise(load(path))
-    md = ("Cells: mean moves (std) captures/runs.\n\n" + table(results, args.predators, args.prey) + "\n")
-    with open(os.path.join(out_dir, "summary.md"), "w", encoding="utf-8") as fh:
-        fh.write(md)
-    print(md)
+                 args.workers, args.experiment, name, progress=False, trace=args.trace)
+        results[name] = summarise(store.load(args.experiment, name))
+    print("Cells: mean moves (std) captures/runs.\n\n" + table(results, args.predators, args.prey))
 
 
 if __name__ == "__main__":

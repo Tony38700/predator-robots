@@ -1,4 +1,4 @@
-from .fitness import FitnessEvaluator
+from .fitness import FitnessEvaluator, f_uniformity_eq6
 from .geometry import DIRS, nearest_direction
 
 
@@ -15,8 +15,13 @@ class Subpopulation:
 
 
 class CCPSOR:
-    def __init__(self, world, cfg, rng):
+    def __init__(self, world, cfg, rng, trace=None):
         self.world = world
+        self.trace = trace
+        self.n_noise_deadlock = 0
+        self.n_noise_swarm = 0
+        self.evals = 0
+        self.evals_eq7 = 0
         self.cfg = cfg
         self.rng = rng
         self.ns = len(world.preds)
@@ -100,8 +105,10 @@ class CCPSOR:
         self._update_gbest(sp)
 
     def step(self):
-        cfg, world, rnd = self.cfg, self.world, self.rng
+        cfg, world, rnd, trace = self.cfg, self.world, self.rng, self.trace
         moved_any = False
+        step_evals = step_eq7 = step_deadlock = 0
+        swarm_fired = False
 
         for i, sp in enumerate(self.subs):
             others = [world.preds[k] for k in range(self.ns) if k != i]
@@ -156,21 +163,41 @@ class CCPSOR:
                     moved = True
             self._sync_real(sp, i, ev)
             sp.real_still = 0 if moved else sp.real_still + 1
+            if trace:
+                trace.event(i + 1, "move" if moved else "stay", real, world.preds[i])
 
             if sp.gbest == 0:
                 self._reinit_virtual(sp, world.preds[i])
                 self._evaluate_all(sp, ev)
             elif sp.real_still > cfg.deadlock_still:
+                before_noise = world.preds[i]
                 if self._random_step(i):
                     moved = True
                 self._sync_real(sp, i, ev)
                 sp.real_still = 0
+                step_deadlock += 1
+                if trace:
+                    trace.event(i + 1, "noise_deadlock", before_noise, world.preds[i])
 
             moved_any = moved_any or moved
+            step_evals += ev.evals
+            step_eq7 += ev.evals_eq7
 
         self.swarm_still = 0 if moved_any else self.swarm_still + 1
         if self.swarm_still > cfg.swarm_still and not world.captured():
+            swarm_fired = True
             for i in range(self.ns):
+                before_noise = world.preds[i]
                 self._random_step(i)
                 self.subs[i].real_still = 0
+                if trace:
+                    trace.event(i + 1, "noise_swarm", before_noise, world.preds[i])
             self.swarm_still = 0
+
+        self.n_noise_deadlock += step_deadlock
+        self.n_noise_swarm += int(swarm_fired)
+        self.evals += step_evals
+        self.evals_eq7 += step_eq7
+        if trace:
+            team_zero = f_uniformity_eq6(world.prey, world.preds) < 1e-12
+            trace.end_step(step_evals, step_eq7, step_deadlock, swarm_fired, team_zero)
