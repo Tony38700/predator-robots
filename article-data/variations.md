@@ -48,6 +48,26 @@ Quando o caminho reto da presa esperta está bloqueado por um predador, ela desv
 | Presa esperta: empates aleatórios | Q24 | Idem | Escolhe ao acaso entre os vizinhos empatados | 18.5% |
 | Presa esperta: qualquer célula livre | Q24 | Os candidatos ao desvio são os movimentos legais (célula livre, dentro do mapa, respeitando a regra diagonal) | Os candidatos são todos os vizinhos livres dentro do mapa, ignorando a regra diagonal | 21.8% |
 
+## Exemplos de duas variações
+
+### Direção: semiplano
+
+A presa linear foge na direção das 8 com menos predadores. Exemplo: um predador a leste e outro a nordeste da presa.
+
+| Direção | N | NE | L | SE | S | SO | O | NO |
+|---|---|---|---|---|---|---|---|---|
+| Contagem no setor (baseline) | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Contagem no semiplano | 1 | 2 | 2 | 1 | 0 | 0 | 0 | 0 |
+
+No baseline, norte e sudeste empatam em 0 com as direções afastadas, e a presa pode sortear uma delas, que passa colada nos predadores. No semiplano, só as direções com nenhum predador à frente ficam com 0 (sul, sudoeste, oeste e noroeste), então a presa foge para o lado oposto ao grupo.
+
+### Presa esperta: qualquer célula livre
+
+A presa esperta anda para leste e há um predador na célula da frente. Ela precisa desviar para o vizinho de menor ângulo em relação ao leste.
+
+- **Baseline:** o nordeste e o sudeste são os mais próximos do leste (cos 0,71), mas estão bloqueados pela regra da diagonal, porque a célula a leste está ocupada. Sobram norte e sul (cos 0), e ela vai para o norte.
+- **Qualquer célula livre:** a regra da diagonal é ignorada, então o nordeste e o sudeste estão livres. Ela vai para o nordeste, que continua avançando para leste e passa pelo predador.
+
 ## Variações combinadas
 
 Cada uma aplica ao mesmo tempo as mudanças de duas ou três variações acima. Só combinamos regras da presa.
